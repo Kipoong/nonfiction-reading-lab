@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CATEGORIES, LANGUAGE_LABEL, LANGUAGES, LEVEL_LABEL, LEVELS, type Passage, type Question } from "@/lib/schema";
+import { fetchQuestions } from "@/app/actions";
+import { CATEGORIES, LANGUAGE_LABEL, LANGUAGES, LEVEL_LABEL, LEVELS, type PassageSummary, type Question } from "@/lib/schema";
 import { firstTries, latestAttempts, useStore } from "@/lib/store";
 import { useTries } from "@/lib/use-tries";
 import { QuestionCard } from "./question-card";
@@ -14,8 +15,10 @@ const TABS = [
   { value: "stats", label: "통계" },
 ] as const;
 
-export function ReviewView({ passages }: { passages: Passage[] }) {
-  const { attempts, bookmarks } = useStore();
+export function ReviewView({ passages }: { passages: PassageSummary[] }) {
+  const { account, attempts, bookmarks } = useStore();
+  const [questions, setQuestions] = useState<Record<string, Question>>({});
+  const [loadFailed, setLoadFailed] = useState(false);
   const [tab, setTab] = useState<(typeof TABS)[number]["value"]>("wrong");
   // 다시 풀어 맞힌 문제도 해설을 읽을 수 있도록 이 화면을 떠날 때까지 남겨 둔다.
   // 값은 몇 번째로 처음부터 다시 푸는지이며, 바뀌면 그 문제의 진행 상태가 초기화된다.
@@ -25,8 +28,29 @@ export function ReviewView({ passages }: { passages: Passage[] }) {
   const wrong = passages.flatMap((passage) =>
     passage.questions
       .filter((q) => latest.get(q.id)?.is_correct === false || q.id in rounds)
-      .map((question) => ({ passage, question })),
+      .map(({ id }) => ({ passage, id })),
   );
+
+  const missing = wrong
+    .filter(({ id }) => !(id in questions))
+    .map(({ id }) => id)
+    .join(",");
+  useEffect(() => {
+    if (!missing) return;
+    let stale = false;
+    fetchQuestions(missing.split(",")).then(
+      (found) => {
+        if (!stale) setQuestions((prev) => ({ ...prev, ...Object.fromEntries(found.map((q) => [q.id, q])) }));
+      },
+      () => {
+        if (!stale) setLoadFailed(true);
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  }, [missing]);
+  const ready = wrong.flatMap(({ passage, id }) => (questions[id] ? [{ passage, question: questions[id] }] : []));
   const saved = passages
     .filter((p) => p.id in bookmarks)
     .sort((a, b) => bookmarks[b.id].created_at.localeCompare(bookmarks[a.id].created_at));
@@ -39,9 +63,11 @@ export function ReviewView({ passages }: { passages: Passage[] }) {
       </div>
 
       {tab === "wrong" &&
-        (wrong.length ? (
+        (account.mode === "loading" || (wrong.length > 0 && ready.length === 0) ? (
+          <Empty>{loadFailed ? "문제를 불러오지 못했습니다. 새로고침해 주세요." : "틀린 문제를 불러오는 중입니다."}</Empty>
+        ) : wrong.length ? (
           <ul>
-            {wrong.map(({ passage, question }) => (
+            {ready.map(({ passage, question }) => (
               <li key={question.id} className="border-b border-rule py-8">
                 <Link href={`/passages/${passage.id}`} className="mb-3 inline-block text-sm text-accent underline underline-offset-4">
                   {LANGUAGE_LABEL[passage.language]} {LEVEL_LABEL[passage.level]} · {passage.title}
@@ -112,10 +138,10 @@ function RetryQuestion({ question, onSubmit, onRestart }: { question: Question; 
   );
 }
 
-function Stats({ passages, tries }: { passages: Passage[]; tries: ReturnType<typeof firstTries> }) {
+function Stats({ passages, tries }: { passages: PassageSummary[]; tries: ReturnType<typeof firstTries> }) {
   if (tries.size === 0) return <Empty>아직 푼 문제가 없습니다. 지문을 풀면 정답률이 나타납니다.</Empty>;
 
-  const rate = (match: (p: Passage) => boolean) => {
+  const rate = (match: (p: PassageSummary) => boolean) => {
     const found = passages
       .filter(match)
       .flatMap((p) => p.questions)

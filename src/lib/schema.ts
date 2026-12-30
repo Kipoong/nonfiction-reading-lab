@@ -120,6 +120,20 @@ export type Question = PassageDraft["questions"][number] & {
   question_no: number;
 };
 
+/** 목록과 통계에 필요한 정보. 본문과 문제 내용은 담지 않는다. */
+export type PassageSummary = Pick<
+  Passage,
+  | "id"
+  | "study_date"
+  | "language"
+  | "level"
+  | "slot_no"
+  | "topic_category"
+  | "title"
+  | "word_or_char_count"
+  | "est_read_sec"
+> & { questions: Pick<Question, "id" | "question_no">[] };
+
 export type Passage = Omit<PassageDraft, "questions"> & {
   id: string;
   word_or_char_count: number;

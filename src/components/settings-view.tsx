@@ -2,6 +2,7 @@
 
 import { LEVEL_LABEL, LEVELS } from "@/lib/schema";
 import { clearRecords, updateSettings, useStore } from "@/lib/store";
+import { AccountPanel } from "./account-panel";
 import { GeneratePanel } from "./generate-panel";
 import { Segmented } from "./segmented";
 
@@ -19,11 +20,16 @@ const THEME_OPTIONS = [
 const GOALS = [20, 30, 40, 60, 90];
 
 export function SettingsView() {
-  const { settings } = useStore();
+  const { account, settings } = useStore();
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="font-serif text-3xl font-semibold">설정</h1>
       <div className="mt-6 border-t border-ink">
+        {account.mode !== "sample" && (
+          <Row title="계정" note={account.mode === "user" ? account.email : undefined}>
+            <AccountPanel account={account} />
+          </Row>
+        )}
         <Row title="영어 난이도" note="오늘의 지문에서 처음 보여 줄 수준입니다. 국어는 고3 수능형으로 고정됩니다.">
           <Segmented
             label="영어 난이도"
@@ -49,10 +55,14 @@ export function SettingsView() {
         <Row title="화면 테마">
           <Segmented label="화면 테마" options={THEME_OPTIONS} value={settings.theme} onChange={(theme) => updateSettings({ theme })} />
         </Row>
-        <Row title="지문 수동 생성" note="3일마다 새벽 5시에 새 세트를 자동으로 만듭니다. 여기서는 이번 세트에서 빠진 지문만 채웁니다. 만든 지문은 DB에 저장되며, 화면에는 Phase 3에서 연결합니다.">
+        <Row title="지문 수동 생성" note="3일마다 새벽 5시에 새 세트를 자동으로 만듭니다. 여기서는 이번 세트에서 빠진 지문만 채웁니다.">
           <GeneratePanel />
         </Row>
-        <Row title="학습 기록" note="답안과 북마크, 복습 날짜는 이 브라우저에만 저장됩니다.">
+        <Row title="학습 기록" note={
+            account.mode === "user"
+              ? "답안과 북마크, 복습 날짜는 계정에 저장되어 어느 기기에서나 볼 수 있습니다."
+              : "답안과 북마크, 복습 날짜는 이 브라우저에만 저장됩니다."
+          }>
           <button
             type="button"
             className="btn text-bad"

@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { searchPassages } from "@/app/actions";
 import { formatKoreanDate } from "@/lib/date";
-import { CATEGORIES, LANGUAGE_LABEL, LANGUAGES, LEVEL_LABEL, LEVELS, type Passage } from "@/lib/schema";
+import { CATEGORIES, LANGUAGE_LABEL, LANGUAGES, LEVEL_LABEL, LEVELS, type PassageSummary } from "@/lib/schema";
 import { addReviewPlan, latestAttempts, passageResult, removeReviewPlan, useStore } from "@/lib/store";
 import { PassageRow } from "./passage-row";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function ArchiveView({ today, passages }: { today: string; passages: Passage[] }) {
+export function ArchiveView({ today, passages }: { today: string; passages: PassageSummary[] }) {
   const { attempts, bookmarks, reviewPlans } = useStore();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [date, setDate] = useState(today);
@@ -19,7 +20,7 @@ export function ArchiveView({ today, passages }: { today: string; passages: Pass
 
   const latest = latestAttempts(attempts);
   const results = new Map(passages.map((p) => [p.id, passageResult(p, latest)]));
-  const row = (p: Passage) => ({ passage: p, result: results.get(p.id)!, bookmarked: p.id in bookmarks });
+  const row = (p: PassageSummary) => ({ passage: p, result: results.get(p.id)!, bookmarked: p.id in bookmarks });
 
   const released = passages.filter((p) => p.study_date === date);
   const plansOn = (day: string) => reviewPlans.filter((p) => p.review_date === day);
@@ -29,14 +30,36 @@ export function ArchiveView({ today, passages }: { today: string; passages: Pass
   const plannedIds = new Set(planned.map(({ passage }) => passage.id));
   const canPlan = date >= today;
 
+  // 제목은 바로 찾고, 본문은 서버에서 찾은 결과를 더한다.
   const needle = keyword.trim().toLowerCase();
+  const [bodyMatch, setBodyMatch] = useState<{ needle: string; ids: Set<string> } | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
+  useEffect(() => {
+    if (!needle) return;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      try {
+        const ids = await searchPassages(needle);
+        if (stale) return;
+        setBodyMatch({ needle, ids: new Set(ids) });
+        setSearchFailed(false);
+      } catch {
+        if (!stale) setSearchFailed(true);
+      }
+    }, 300);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [needle]);
+  const inBody = bodyMatch?.needle === needle ? bodyMatch.ids : null;
   const found = passages
     .filter(
       (p) =>
         (!language || p.language === language) &&
         (!level || p.level === level) &&
         (!category || p.topic_category === category) &&
-        (!needle || `${p.title}\n${p.body}`.toLowerCase().includes(needle)),
+        (!needle || p.title.toLowerCase().includes(needle) || inBody?.has(p.id)),
     )
     .sort((a, b) => b.study_date.localeCompare(a.study_date));
 
@@ -162,6 +185,7 @@ export function ArchiveView({ today, passages }: { today: string; passages: Pass
               type="search"
               aria-label="키워드"
               placeholder="제목이나 본문에서 찾기"
+              maxLength={100}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               className="field col-span-3 text-base"
@@ -172,6 +196,7 @@ export function ArchiveView({ today, passages }: { today: string; passages: Pass
           </div>
           <p className="mt-6 border-b border-ink pb-3 text-sm" aria-live="polite">
             {found.length}편
+            {needle && !inBody && (searchFailed ? " · 본문은 찾지 못했습니다" : " · 본문에서 찾는 중")}
           </p>
           {found.length ? (
             <ul>

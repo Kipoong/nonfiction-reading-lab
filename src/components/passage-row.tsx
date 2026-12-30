@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { formatMinutes } from "@/lib/date";
-import { LANGUAGE_LABEL, LEVEL_LABEL, type Passage } from "@/lib/schema";
+import { LANGUAGE_LABEL, LEVEL_LABEL, type PassageSummary } from "@/lib/schema";
 import type { PassageResult } from "@/lib/store";
 
 type Props = {
-  passage: Passage;
+  passage: PassageSummary;
   result: PassageResult;
   bookmarked: boolean;
   showDate?: boolean;

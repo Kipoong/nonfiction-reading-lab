@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { TodayView } from "@/components/today-view";
 import { toKstDate } from "@/lib/date";
-import { getDailyPassages, listPassages } from "@/lib/passages";
+import { listPassages } from "@/lib/passages";
 
 export default function Page() {
   return (
@@ -14,7 +14,5 @@ export default function Page() {
 
 async function Today() {
   await connection();
-  const today = toKstDate(new Date());
-  const [daily, archive] = await Promise.all([getDailyPassages(today), listPassages()]);
-  return <TodayView today={today} archive={archive} {...daily} />;
+  return <TodayView today={toKstDate(new Date())} archive={await listPassages()} />;
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useStore } from "@/lib/store";
 
 const LINKS = [
   { href: "/", label: "오늘의 지문" },
@@ -12,9 +13,11 @@ const LINKS = [
 
 export function NavLinks() {
   const pathname = usePathname();
+  const { account } = useStore();
+  const links = account.mode === "guest" ? [...LINKS, { href: "/login", label: "로그인" }] : LINKS;
   return (
     <nav aria-label="주 메뉴" className="-mx-2 flex text-sm">
-      {LINKS.map(({ href, label }) => {
+      {links.map(({ href, label }) => {
         const active = pathname === href;
         return (
           <Link

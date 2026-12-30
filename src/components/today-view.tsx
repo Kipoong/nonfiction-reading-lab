@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { addDays, CYCLE_DAYS, setDateFor } from "@/lib/cycle";
 import { formatKoreanDate, toKstDate } from "@/lib/date";
-import { LANGUAGE_LABEL, LEVEL_LABEL, LEVELS, type Language, type Passage } from "@/lib/schema";
+import { LANGUAGE_LABEL, LEVEL_LABEL, LEVELS, type Language, type PassageSummary } from "@/lib/schema";
 import { firstTries, latestAttempts, passageResult, useStore, type Settings } from "@/lib/store";
 import { PassageRow } from "./passage-row";
 import { Segmented } from "./segmented";
@@ -18,13 +19,18 @@ const LEVEL_OPTIONS = [
   ...LEVELS.map((value) => ({ value, label: LEVEL_LABEL[value] })),
 ];
 
-type Props = { today: string; date: string; passages: Passage[]; archive: Passage[] };
+type Props = { today: string; archive: PassageSummary[] };
 
-export function TodayView({ today, date, passages, archive }: Props) {
-  const { attempts, bookmarks, reviewPlans, settings } = useStore();
+export function TodayView({ today, archive }: Props) {
+  const { account, attempts, bookmarks, reviewPlans, settings } = useStore();
   const [language, setLanguage] = useState<Language>("ko");
   const [picked, setPicked] = useState<Settings["englishLevel"] | null>(null);
   const level = picked ?? settings.englishLevel;
+
+  // 새 세트는 3일마다 나오므로 가장 최근에 나온 날짜의 지문을 보여 준다.
+  const date = archive.map((p) => p.study_date).sort().at(-1);
+  const passages = archive.filter((p) => p.study_date === date);
+  const loading = account.mode === "loading";
 
   const latest = latestAttempts(attempts);
   const results = new Map(passages.map((p) => [p.id, passageResult(p, latest)]));
@@ -46,6 +52,21 @@ export function TodayView({ today, date, passages, archive }: Props) {
   const visible = passages.filter(
     (p) => p.language === language && (language === "ko" || level === "all" || p.level === level),
   );
+
+  if (!date) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <h1 className="font-serif text-3xl font-semibold sm:text-4xl">{formatKoreanDate(today)}</h1>
+        <p className="mt-6 text-muted">
+          아직 만들어진 지문이 없습니다. 새 지문은 새벽 5시에 자동으로 만들어집니다. 바로 만들려면{" "}
+          <Link href="/settings" className="text-accent underline underline-offset-4">
+            설정
+          </Link>
+          에서 지문 수동 생성을 실행하세요.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -69,9 +90,9 @@ export function TodayView({ today, date, passages, archive }: Props) {
           ))}
         </div>
         <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm">
-          <Stat label="진행률" value={`${done} / ${passages.length}`} />
-          <Stat label="첫 시도 정답률" value={tried.length ? `${Math.round((correct / tried.length) * 100)}%` : "기록 없음"} />
-          <Stat label="오늘 읽은 시간" value={`${readMin}분 / 목표 ${settings.dailyGoalMin}분`} />
+          <Stat label="진행률" value={loading ? "…" : `${done} / ${passages.length}`} />
+          <Stat label="첫 시도 정답률" value={loading ? "…" : tried.length ? `${Math.round((correct / tried.length) * 100)}%` : "기록 없음"} />
+          <Stat label="오늘 읽은 시간" value={`${loading ? "…" : `${readMin}분`} / 목표 ${settings.dailyGoalMin}분`} />
         </dl>
       </section>
 

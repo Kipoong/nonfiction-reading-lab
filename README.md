@@ -17,16 +17,29 @@ npm install
 npm run dev
 ```
 
-http://localhost:3000 을 엽니다. API 키나 `.env` 없이 샘플 지문으로 동작합니다.
+http://localhost:3000 을 엽니다. API 키나 `.env` 없이 샘플 지문으로 동작하며, 기록은 브라우저에 저장됩니다. Supabase를 연결하면 로그인이 켜지고 지문과 기록을 DB에서 읽고 씁니다.
+
+## Supabase 연결
+
+1. [supabase.com](https://supabase.com)에서 프로젝트를 만듭니다.
+2. SQL Editor에서 `supabase/migrations`의 파일을 이름 순서대로 하나씩 실행합니다.
+3. `.env.example`을 `.env.local`로 복사하고 API 키 화면의 값을 넣습니다. 새 형식의 키라면 publishable 키를 `NEXT_PUBLIC_SUPABASE_ANON_KEY`에, secret 키를 `SUPABASE_SERVICE_ROLE_KEY`에 넣습니다.
+4. Authentication의 URL Configuration에서 Site URL을 배포 주소로 정하고, Redirect URLs에 `http://localhost:3000/**`와 `https://배포주소/**`를 추가합니다.
+5. Google 로그인을 쓰려면 Authentication의 Google 제공자를 켭니다. 켜기 전에는 "Google 계정으로 계속하기"가 오류 화면으로 이어집니다.
+6. 샘플 지문을 DB에도 넣으려면 `npm run seed:db`를 실행합니다. 이미 지문이 있는 자리는 건너뜁니다.
+
+가입 확인과 비밀번호 재설정은 메일로 진행됩니다. Supabase 기본 메일은 발송량과 받는 주소가 제한되므로 여러 사람이 쓴다면 SMTP를 따로 설정하세요.
+
+로그인하지 않은 방문자에게 지문을 공개하려면 `supabase/optional/public_demo.sql`을 실행합니다. 이때 방문자의 기록은 각자의 브라우저에 저장됩니다.
 
 ## 진행 상황
 
 - [x] Phase 1: 5개 화면, 샘플 지문, DB 마이그레이션
 - [x] Phase 2: AI 지문 생성기와 Vercel Cron
-- [ ] Phase 3: Supabase 연동과 로그인
+- [x] Phase 3: Supabase 연동과 로그인
 - [ ] Phase 4: 배포 문서
 
-Phase 1의 답안·북마크·설정은 브라우저 localStorage에 저장됩니다.
+난이도, 글자 크기, 테마 같은 화면 설정은 로그인해도 브라우저별로 저장됩니다.
 
 ## 지문 자동 생성
 
@@ -56,12 +69,14 @@ curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/gene
 
 | 경로 | 역할 |
 | --- | --- |
-| `src/app` | 화면(`/`, `/passages/[id]`, `/archive`, `/review`, `/settings`) |
+| `src/app` | 화면(`/`, `/passages/[id]`, `/archive`, `/review`, `/settings`, `/login`) |
+| `src/proxy.ts` | 로그인 세션 갱신 |
+| `src/lib/supabase` | 브라우저용·서버용 Supabase 클라이언트 |
 | `src/lib/schema.ts` | 타입, 분량 기준, Zod 검증 규칙 |
-| `src/lib/passages.ts` | 지문 조회. Phase 3에서 Supabase 쿼리로 교체 |
+| `src/lib/passages.ts` | 지문 조회(Supabase 또는 샘플) |
 | `src/lib/seed` | 샘플 지문 |
 | `src/lib/generation` | 하루 편성, 프롬프트, 생성·검증·재시도, 저장 |
-| `src/lib/store.ts` | 학습 기록 저장소 |
+| `src/lib/store.ts` | 학습 기록 상태. 로그인하면 `remote-records.ts`로 DB에, 아니면 localStorage에 저장 |
 | `supabase/migrations` | 테이블과 RLS 정책 |
 
 ## 검사
