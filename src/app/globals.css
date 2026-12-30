@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --paper: #f7f8f6;
+  --panel: #ffffff;
+  --ink: #1b231f;
+  --muted: #5b6761;
+  --rule: #d9deda;
+  --accent: #1f5c4a;
+  --on-accent: #ffffff;
+  --marker: #fae99a;
+  --marker-strong: #f3d24a;
+  --good: #1f6b45;
+  --bad: #a8322a;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #141816;
+  --panel: #1c211f;
+  --ink: #dde3df;
+  --muted: #98a49e;
+  --rule: #323a36;
+  --accent: #85c9b0;
+  --on-accent: #10201a;
+  --marker: #4d4519;
+  --marker-strong: #76681c;
+  --good: #83cda2;
+  --bad: #f09a90;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-marker: var(--marker);
+  --color-marker-strong: var(--marker-strong);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-ui), "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --font-serif: var(--font-reading), "Nanum Myeongjo", serif;
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ui), "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .reading {
+    max-width: 68ch;
+    line-height: 1.8;
+  }
+
+  .field {
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--panel);
+    padding: 0.5rem 0.75rem;
+  }
+
+  .btn {
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--panel);
+    padding: 0.5rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+  }
+
+  .btn-primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}

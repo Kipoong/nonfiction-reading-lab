@@ -1,0 +1,101 @@
+"use client";
+
+import { useState } from "react";
+import { formatKoreanDate } from "@/lib/date";
+import { LANGUAGE_LABEL, LEVEL_LABEL, LEVELS, type Language, type Passage } from "@/lib/schema";
+import { latestAttempts, passageResult, useStore, type Settings } from "@/lib/store";
+import { PassageRow } from "./passage-row";
+import { Segmented } from "./segmented";
+
+const LANGUAGE_OPTIONS = [
+  { value: "ko", label: "국어 비문학" },
+  { value: "en", label: "영어 독해" },
+] as const;
+
+const LEVEL_OPTIONS = [
+  { value: "all" as const, label: "전체" },
+  ...LEVELS.map((value) => ({ value, label: LEVEL_LABEL[value] })),
+];
+
+export function TodayView({ today, date, passages }: { today: string; date: string; passages: Passage[] }) {
+  const { attempts, bookmarks, settings } = useStore();
+  const [language, setLanguage] = useState<Language>("ko");
+  const [picked, setPicked] = useState<Settings["englishLevel"] | null>(null);
+  const level = picked ?? settings.englishLevel;
+
+  const latest = latestAttempts(attempts);
+  const results = new Map(passages.map((p) => [p.id, passageResult(p, latest)]));
+  const all = [...results.values()];
+  const done = all.filter((r) => r.done).length;
+  const answered = all.reduce((sum, r) => sum + r.answered, 0);
+  const correct = all.reduce((sum, r) => sum + r.correct, 0);
+
+  // 한 번 채점하면 문제 수만큼 기록이 생기므로 지문·시각이 같은 기록은 한 번만 센다.
+  const ids = new Set(passages.map((p) => p.id));
+  const sessions = new Map(
+    attempts.filter((a) => ids.has(a.passage_id)).map((a) => [`${a.passage_id} ${a.attempted_at}`, a.read_duration_sec]),
+  );
+  const readMin = Math.floor([...sessions.values()].reduce((sum, s) => sum + s, 0) / 60);
+
+  const visible = passages.filter(
+    (p) => p.language === language && (language === "ko" || level === "all" || p.level === level),
+  );
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <h1 className="font-serif text-3xl font-semibold sm:text-4xl">{formatKoreanDate(date)}</h1>
+      {date !== today && (
+        <p className="mt-3 text-sm text-muted">오늘 지문이 아직 준비되지 않아 가장 가까운 날의 지문을 보여 드립니다.</p>
+      )}
+
+      <section aria-label="진행 상황" className="mt-6">
+        <div className="flex gap-4" aria-hidden>
+          {LANGUAGE_OPTIONS.map(({ value }) => (
+            <div key={value} className="flex flex-1 gap-1">
+              {passages
+                .filter((p) => p.language === value)
+                .map((p) => (
+                  <span key={p.id} className={`h-2 flex-1 rounded-sm ${results.get(p.id)?.done ? "bg-accent" : "bg-rule"}`} />
+                ))}
+            </div>
+          ))}
+        </div>
+        <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm">
+          <Stat label="진행률" value={`${done} / ${passages.length}`} />
+          <Stat label="정답률" value={answered ? `${Math.round((correct / answered) * 100)}%` : "기록 없음"} />
+          <Stat label="읽은 시간" value={`${readMin}분 / 목표 ${settings.dailyGoalMin}분`} />
+        </dl>
+      </section>
+
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-b border-ink pb-3">
+        <Segmented label="과목" options={LANGUAGE_OPTIONS} value={language} onChange={setLanguage} />
+        {language === "ko" ? (
+          <span className="text-sm text-muted">고3 수능형</span>
+        ) : (
+          <Segmented label="영어 난이도" options={LEVEL_OPTIONS} value={level} onChange={setPicked} />
+        )}
+      </div>
+
+      {visible.length ? (
+        <ul>
+          {visible.map((p) => (
+            <PassageRow key={p.id} passage={p} result={results.get(p.id)!} bookmarked={p.id in bookmarks} />
+          ))}
+        </ul>
+      ) : (
+        <p className="py-12 text-muted">
+          이날은 {LANGUAGE_LABEL[language]} {level !== "all" && LEVEL_LABEL[level]} 지문이 없습니다. 다른 난이도를 골라 보세요.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex gap-2">
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-semibold tabular-nums">{value}</dd>
+    </div>
+  );
+}
