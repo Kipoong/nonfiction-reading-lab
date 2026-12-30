@@ -2,7 +2,7 @@ import type { PassageDraft } from "../schema";
 
 const paragraphs = (...text: string[]) => text.join("\n\n");
 const base = { study_date: "2026-12-30", language: "en" } as const;
-const previousDay = { ...base, study_date: "2026-12-29" } as const;
+const previousSet = { ...base, study_date: "2026-12-27" } as const;
 
 export const englishPassages: PassageDraft[] = [
   {
@@ -22,12 +22,14 @@ export const englishPassages: PassageDraft[] = [
       "더운 밤은 불편한 것 이상의 문제이다. 자는 동안 몸이 식지 못하면, 특히 노인에게 건강 문제가 생길 가능성이 커진다. 다행히 도시는 맞서 싸울 수 있다. 어떤 도시는 지붕을 하얗게 칠해 햇빛을 반사하게 한다. 거리를 따라 나무를 심거나 옥상에 정원을 가꾸는 도시도 있다. 이 가운데 어느 하나만으로는 문제를 해결할 수 없지만, 함께하면 도시가 주는 느낌을 실제로 바꿀 수 있다.",
     ),
     key_vocab: [
-      { term: "cool down", meaning: "식다, 시원해지다" },
-      { term: "soak up", meaning: "흡수하다, 빨아들이다" },
-      { term: "give off", meaning: "(열·빛·냄새를) 내뿜다" },
-      { term: "carry away", meaning: "가져가 버리다, 빼앗아 가다" },
-      { term: "fight back", meaning: "맞서 싸우다, 반격하다" },
-      { term: "make a difference", meaning: "변화를 가져오다, 차이를 만들다" },
+      { kind: "word", term: "reflect", meaning: "반사하다" },
+      { kind: "word", term: "uncomfortable", meaning: "불편한" },
+      { kind: "phrasal_verb", term: "cool down", meaning: "식다, 시원해지다" },
+      { kind: "phrasal_verb", term: "soak up", meaning: "흡수하다, 빨아들이다" },
+      { kind: "phrasal_verb", term: "give off", meaning: "(열·빛·냄새를) 내뿜다" },
+      { kind: "phrasal_verb", term: "carry away", meaning: "가져가 버리다, 빼앗아 가다" },
+      { kind: "phrasal_verb", term: "fight back", meaning: "맞서 싸우다, 반격하다" },
+      { kind: "collocation", term: "make a difference", meaning: "변화를 가져오다, 차이를 만들다" },
     ],
     questions: [
       {
@@ -78,13 +80,15 @@ export const englishPassages: PassageDraft[] = [
       "그래서 기술자들은 상대성 효과를 보정하도록 시계를 조정한다. 한때 실용적인 쓸모가 없어 보이던 이론이 이제 날마다 수백만 명이 길을 찾도록 돕는다. 어떤 생각이 유용한 것으로 드러날지 미리 알 수는 없다는 사실을 일깨워 주는 좋은 예이다.",
     ),
     key_vocab: [
-      { term: "send out", meaning: "내보내다, 발신하다" },
-      { term: "work out", meaning: "계산해 내다, 알아내다" },
-      { term: "There is a catch.", meaning: "(숨은) 문제가 하나 있다" },
-      { term: "take A into account", meaning: "A를 고려하다" },
-      { term: "build up", meaning: "쌓이다, 누적되다" },
-      { term: "make up for", meaning: "보완하다, 보상하다" },
-      { term: "turn out to be", meaning: "~인 것으로 드러나다" },
+      { kind: "word", term: "accurate", meaning: "정확한" },
+      { kind: "word", term: "gravity", meaning: "중력" },
+      { kind: "phrasal_verb", term: "send out", meaning: "내보내다, 발신하다" },
+      { kind: "phrasal_verb", term: "work out", meaning: "계산해 내다, 알아내다" },
+      { kind: "idiom", term: "There is a catch.", meaning: "(숨은) 문제가 하나 있다" },
+      { kind: "idiom", term: "take A into account", meaning: "A를 고려하다" },
+      { kind: "phrasal_verb", term: "build up", meaning: "쌓이다, 누적되다" },
+      { kind: "phrasal_verb", term: "make up for", meaning: "보완하다, 보상하다" },
+      { kind: "phrase", term: "turn out to be", meaning: "~인 것으로 드러나다" },
     ],
     questions: [
       {
@@ -132,14 +136,16 @@ export const englishPassages: PassageDraft[] = [
       "온도계가 쓸모 있는 것은 바로 온도계에 성냥불을 갖다 댄다고 방이 따뜻해지지는 않기 때문이다. 안타깝게도 우리의 사회적 온도계 가운데 상당수에는 성냥이 딸려 있다.",
     ),
     key_vocab: [
-      { term: "sum up", meaning: "요약하다" },
-      { term: "cease to be", meaning: "더는 ~이 아니게 되다" },
-      { term: "stand in for", meaning: "대신하다" },
-      { term: "at the expense of", meaning: "~을 희생하여" },
-      { term: "bring down", meaning: "낮추다, 줄이다" },
-      { term: "do away with", meaning: "없애다, 폐지하다" },
-      { term: "fall back on", meaning: "(다른 방도가 없어) ~에 기대다" },
-      { term: "in the first place", meaning: "애초에" },
+      { kind: "word", term: "indicator", meaning: "지표" },
+      { kind: "word", term: "manipulate", meaning: "조작하다" },
+      { kind: "phrasal_verb", term: "sum up", meaning: "요약하다" },
+      { kind: "phrase", term: "cease to be", meaning: "더는 ~이 아니게 되다" },
+      { kind: "phrasal_verb", term: "stand in for", meaning: "대신하다" },
+      { kind: "idiom", term: "at the expense of", meaning: "~을 희생하여" },
+      { kind: "phrasal_verb", term: "bring down", meaning: "낮추다, 줄이다" },
+      { kind: "phrasal_verb", term: "do away with", meaning: "없애다, 폐지하다" },
+      { kind: "phrasal_verb", term: "fall back on", meaning: "(다른 방도가 없어) ~에 기대다" },
+      { kind: "idiom", term: "in the first place", meaning: "애초에" },
     ],
     questions: [
       {
@@ -206,14 +212,16 @@ export const englishPassages: PassageDraft[] = [
       "여기에는 미술관 밖에서도 배울 점이 있다. 우리는 흔히 결과가 지금 얼마나 좋아 보이는지로 결정을 평가한다. 보존 전문가는 두 번째 기준을 더한다. 만약 우리가 틀린 것으로 드러난다면, 뒤에 올 사람들이 바로잡을 여지를 얼마나 남겨 두었는가?",
     ),
     key_vocab: [
-      { term: "flake off", meaning: "조각조각 떨어져 나가다" },
-      { term: "call in", meaning: "(전문가를) 부르다" },
-      { term: "freshen up", meaning: "새롭게 하다, 산뜻하게 하다" },
-      { term: "blend in", meaning: "주위와 어우러지다" },
-      { term: "make out", meaning: "알아보다, 식별하다" },
-      { term: "come along", meaning: "나타나다, 생기다" },
-      { term: "stand in the way", meaning: "방해가 되다" },
-      { term: "put things right", meaning: "바로잡다" },
+      { kind: "word", term: "reversibility", meaning: "되돌릴 수 있음, 가역성" },
+      { kind: "word", term: "cautious", meaning: "조심스러운, 신중한" },
+      { kind: "phrasal_verb", term: "flake off", meaning: "조각조각 떨어져 나가다" },
+      { kind: "phrasal_verb", term: "call in", meaning: "(전문가를) 부르다" },
+      { kind: "phrasal_verb", term: "freshen up", meaning: "새롭게 하다, 산뜻하게 하다" },
+      { kind: "phrasal_verb", term: "blend in", meaning: "주위와 어우러지다" },
+      { kind: "phrasal_verb", term: "make out", meaning: "알아보다, 식별하다" },
+      { kind: "phrasal_verb", term: "come along", meaning: "나타나다, 생기다" },
+      { kind: "idiom", term: "stand in the way", meaning: "방해가 되다" },
+      { kind: "collocation", term: "put things right", meaning: "바로잡다" },
     ],
     questions: [
       {
@@ -280,14 +288,16 @@ export const englishPassages: PassageDraft[] = [
       "잘못된 정보의 시대에 대응하여 모두에게 스스로 생각하라고 촉구하고 싶어진다. 그 조언은 나름대로 타당하지만, 글자 그대로 받아들이면 따를 수 없다. 우리는 서로에게 기댈 수밖에 없다. 더 현실적인 과제는 잘 기대는 것이다. 누구를, 무엇에 관해 믿을지, 그리고 언제 다시 생각할지를 배우는 것이다.",
     ),
     key_vocab: [
-      { term: "take someone's word for it", meaning: "(확인 없이) 남의 말을 믿다" },
-      { term: "rest on", meaning: "~에 기초하다, 기대다" },
-      { term: "line up with", meaning: "~와 들어맞다" },
-      { term: "be disposed to", meaning: "~하는 성향이 있다" },
-      { term: "set aside", meaning: "제쳐 두다, 거두다" },
-      { term: "clash with", meaning: "~와 충돌하다" },
-      { term: "brush aside", meaning: "무시하다, 일축하다" },
-      { term: "turn down", meaning: "거절하다, 물리치다" },
+      { kind: "word", term: "testimony", meaning: "증언" },
+      { kind: "word", term: "gullible", meaning: "잘 속는" },
+      { kind: "idiom", term: "take someone's word for it", meaning: "(확인 없이) 남의 말을 믿다" },
+      { kind: "phrasal_verb", term: "rest on", meaning: "~에 기초하다, 기대다" },
+      { kind: "phrasal_verb", term: "line up with", meaning: "~와 들어맞다" },
+      { kind: "phrase", term: "be disposed to", meaning: "~하는 성향이 있다" },
+      { kind: "phrasal_verb", term: "set aside", meaning: "제쳐 두다, 거두다" },
+      { kind: "collocation", term: "clash with", meaning: "~와 충돌하다" },
+      { kind: "phrasal_verb", term: "brush aside", meaning: "무시하다, 일축하다" },
+      { kind: "phrasal_verb", term: "turn down", meaning: "거절하다, 물리치다" },
     ],
     questions: [
       {
@@ -336,7 +346,7 @@ export const englishPassages: PassageDraft[] = [
     ],
   },
   {
-    ...previousDay,
+    ...previousSet,
     level: "h1",
     slot_no: 1,
     topic_category: "사회",
@@ -352,12 +362,14 @@ export const englishPassages: PassageDraft[] = [
       "일부 설계자는 귀 기울이는 법을 배웠다. 보행로가 어디에 나야 할지 짐작하는 대신 기다리며 지켜본다. 잔디가 닳아 없어지고 나면, 방문객이 이미 발로 그려 놓은 선을 포장한다. 이 교훈은 공원에만 머물지 않는다. 많은 사람이 무언가를 ‘잘못된’ 방식으로 쓴다면, 잘못은 사용자가 아니라 설계에 있을지도 모른다.",
     ),
     key_vocab: [
-      { term: "cut across", meaning: "가로지르다" },
-      { term: "take a shortcut", meaning: "지름길로 가다" },
-      { term: "put up", meaning: "세우다, 설치하다" },
-      { term: "keep A off B", meaning: "A가 B에 들어가지 못하게 하다" },
-      { term: "show up", meaning: "나타나다" },
-      { term: "wear away", meaning: "닳아 없어지다" },
+      { kind: "word", term: "bare", meaning: "맨, 드러난" },
+      { kind: "word", term: "ignore", meaning: "무시하다" },
+      { kind: "phrasal_verb", term: "cut across", meaning: "가로지르다" },
+      { kind: "collocation", term: "take a shortcut", meaning: "지름길로 가다" },
+      { kind: "phrasal_verb", term: "put up", meaning: "세우다, 설치하다" },
+      { kind: "phrase", term: "keep A off B", meaning: "A가 B에 들어가지 못하게 하다" },
+      { kind: "phrasal_verb", term: "show up", meaning: "나타나다" },
+      { kind: "phrasal_verb", term: "wear away", meaning: "닳아 없어지다" },
     ],
     questions: [
       {
@@ -390,7 +402,7 @@ export const englishPassages: PassageDraft[] = [
     ],
   },
   {
-    ...previousDay,
+    ...previousSet,
     level: "h2",
     slot_no: 2,
     topic_category: "경제",
@@ -408,13 +420,15 @@ export const englishPassages: PassageDraft[] = [
       "그렇다고 포기가 언제나 현명하다는 뜻은 아니다. 과거의 경험은 앞에 놓인 일에 관한 유용한 정보를 줄 수 있다. 요점은 이미 쓴 것에서 배우되, 그것에 지배당하지 않는 것이다.",
     ),
     key_vocab: [
-      { term: "come down with", meaning: "(병에) 걸리다" },
-      { term: "sunk cost", meaning: "매몰 비용" },
-      { term: "hold on to", meaning: "붙들다, 놓지 않다" },
-      { term: "make sense", meaning: "이치에 맞다" },
-      { term: "carry on", meaning: "계속하다" },
-      { term: "pay off", meaning: "결실을 보다, 성과를 내다" },
-      { term: "pour A into B", meaning: "A를 B에 쏟아붓다" },
+      { kind: "word", term: "flaw", meaning: "결함" },
+      { kind: "word", term: "justify", meaning: "정당화하다" },
+      { kind: "phrasal_verb", term: "come down with", meaning: "(병에) 걸리다" },
+      { kind: "collocation", term: "sunk cost", meaning: "매몰 비용" },
+      { kind: "phrasal_verb", term: "hold on to", meaning: "붙들다, 놓지 않다" },
+      { kind: "collocation", term: "make sense", meaning: "이치에 맞다" },
+      { kind: "phrasal_verb", term: "carry on", meaning: "계속하다" },
+      { kind: "phrasal_verb", term: "pay off", meaning: "결실을 보다, 성과를 내다" },
+      { kind: "phrase", term: "pour A into B", meaning: "A를 B에 쏟아붓다" },
     ],
     questions: [
       {
@@ -448,7 +462,7 @@ export const englishPassages: PassageDraft[] = [
     ],
   },
   {
-    ...previousDay,
+    ...previousSet,
     level: "univ",
     slot_no: 3,
     topic_category: "법",
@@ -470,14 +484,16 @@ export const englishPassages: PassageDraft[] = [
       "실제로 둘 사이의 경계는 보기보다 뚜렷하지 않다. 여러 해에 걸쳐 기준을 적용하는 법원은 판결을 쌓아 가는 경향이 있고, 법률가들은 그 판결을 마치 규칙인 것처럼 다루기 시작한다. 한편 규칙에는 예외가 붙는데, 그중에는 ‘정당한 사유’나 ‘지나친 곤란’처럼 열린 표현으로 된 것도 있다. 법체계는 확실성을 바라는 마음과 개별 사건에서의 정의를 바라는 마음 사이를 오가는 듯하다. 어느 쪽 바람도 다른 쪽을 얼마간 포기하지 않고서는 온전히 채울 수 없다. 그러므로 규칙과 기준 사이의 선택은 단지 법문을 쓰는 방식을 고르는 일이 아니다. 누가 판단을 내려야 하는지, 그리고 그 판단을 일이 일어나기 전에 할지 뒤에 할지를 정하는 일이다.",
     ),
     key_vocab: [
-      { term: "in advance", meaning: "미리" },
-      { term: "get around", meaning: "교묘히 피하다" },
-      { term: "stick to the letter of the law", meaning: "법의 문구를 곧이곧대로 지키다" },
-      { term: "come down on the side of", meaning: "(결국) ~ 쪽으로 결정하다" },
-      { term: "hold back from", meaning: "~을 삼가다, 자제하다" },
-      { term: "take one's chances", meaning: "운에 맡기고 해 보다" },
-      { term: "draw up", meaning: "(문서·계획을) 작성하다" },
-      { term: "case by case", meaning: "사례별로, 개별적으로" },
+      { kind: "word", term: "loophole", meaning: "(법의) 빠져나갈 구멍" },
+      { kind: "word", term: "discretion", meaning: "재량" },
+      { kind: "idiom", term: "in advance", meaning: "미리" },
+      { kind: "phrasal_verb", term: "get around", meaning: "교묘히 피하다" },
+      { kind: "idiom", term: "stick to the letter of the law", meaning: "법의 문구를 곧이곧대로 지키다" },
+      { kind: "idiom", term: "come down on the side of", meaning: "(결국) ~ 쪽으로 결정하다" },
+      { kind: "phrasal_verb", term: "hold back from", meaning: "~을 삼가다, 자제하다" },
+      { kind: "idiom", term: "take one's chances", meaning: "운에 맡기고 해 보다" },
+      { kind: "phrasal_verb", term: "draw up", meaning: "(문서·계획을) 작성하다" },
+      { kind: "idiom", term: "case by case", meaning: "사례별로, 개별적으로" },
     ],
     questions: [
       {

@@ -2,6 +2,7 @@
 
 import { LEVEL_LABEL, LEVELS } from "@/lib/schema";
 import { clearRecords, updateSettings, useStore } from "@/lib/store";
+import { GeneratePanel } from "./generate-panel";
 import { Segmented } from "./segmented";
 
 const LEVEL_OPTIONS = [
@@ -48,17 +49,15 @@ export function SettingsView() {
         <Row title="화면 테마">
           <Segmented label="화면 테마" options={THEME_OPTIONS} value={settings.theme} onChange={(theme) => updateSettings({ theme })} />
         </Row>
-        <Row title="지문 수동 생성" note="AI 생성기를 연결하는 Phase 2에서 켜집니다. 지금은 샘플 지문을 사용합니다.">
-          <button type="button" className="btn" disabled>
-            오늘 지문 생성
-          </button>
+        <Row title="지문 수동 생성" note="3일마다 새벽 5시에 새 세트를 자동으로 만듭니다. 여기서는 이번 세트에서 빠진 지문만 채웁니다. 만든 지문은 DB에 저장되며, 화면에는 Phase 3에서 연결합니다.">
+          <GeneratePanel />
         </Row>
-        <Row title="학습 기록" note="답안과 북마크는 이 브라우저에만 저장됩니다.">
+        <Row title="학습 기록" note="답안과 북마크, 복습 날짜는 이 브라우저에만 저장됩니다.">
           <button
             type="button"
             className="btn text-bad"
             onClick={() => {
-              if (confirm("모든 답안과 북마크를 지울까요? 되돌릴 수 없습니다.")) clearRecords();
+              if (confirm("모든 답안과 북마크, 복습 날짜를 지울까요? 되돌릴 수 없습니다.")) clearRecords();
             }}
           >
             기록 지우기

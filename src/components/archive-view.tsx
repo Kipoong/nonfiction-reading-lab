@@ -3,16 +3,15 @@
 import { useState } from "react";
 import { formatKoreanDate } from "@/lib/date";
 import { CATEGORIES, LANGUAGE_LABEL, LANGUAGES, LEVEL_LABEL, LEVELS, type Passage } from "@/lib/schema";
-import { latestAttempts, passageResult, useStore } from "@/lib/store";
+import { addReviewPlan, latestAttempts, passageResult, removeReviewPlan, useStore } from "@/lib/store";
 import { PassageRow } from "./passage-row";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function ArchiveView({ passages }: { passages: Passage[] }) {
-  const { attempts, bookmarks } = useStore();
-  const latestDate = passages.map((p) => p.study_date).sort().at(-1) ?? "2026-01-01";
-  const [month, setMonth] = useState(latestDate.slice(0, 7));
-  const [date, setDate] = useState<string | null>(null);
+export function ArchiveView({ today, passages }: { today: string; passages: Passage[] }) {
+  const { attempts, bookmarks, reviewPlans } = useStore();
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [date, setDate] = useState(today);
   const [keyword, setKeyword] = useState("");
   const [language, setLanguage] = useState("");
   const [level, setLevel] = useState("");
@@ -20,20 +19,20 @@ export function ArchiveView({ passages }: { passages: Passage[] }) {
 
   const latest = latestAttempts(attempts);
   const results = new Map(passages.map((p) => [p.id, passageResult(p, latest)]));
+  const row = (p: Passage) => ({ passage: p, result: results.get(p.id)!, bookmarked: p.id in bookmarks });
 
-  const byDate = new Map<string, { total: number; done: number }>();
-  for (const p of passages) {
-    const day = byDate.get(p.study_date) ?? { total: 0, done: 0 };
-    day.total += 1;
-    if (results.get(p.id)?.done) day.done += 1;
-    byDate.set(p.study_date, day);
-  }
+  const released = passages.filter((p) => p.study_date === date);
+  const plansOn = (day: string) => reviewPlans.filter((p) => p.review_date === day);
+  const planned = plansOn(date).flatMap((plan) =>
+    passages.filter((p) => p.id === plan.passage_id).map((passage) => ({ plan, passage })),
+  );
+  const plannedIds = new Set(planned.map(({ passage }) => passage.id));
+  const canPlan = date >= today;
 
   const needle = keyword.trim().toLowerCase();
-  const visible = passages
+  const found = passages
     .filter(
       (p) =>
-        (!date || p.study_date === date) &&
         (!language || p.language === language) &&
         (!level || p.level === level) &&
         (!category || p.topic_category === category) &&
@@ -48,13 +47,22 @@ export function ArchiveView({ passages }: { passages: Passage[] }) {
   function moveMonth(delta: number) {
     const d = new Date(Date.UTC(year, monthNo - 1 + delta, 1));
     setMonth(`${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`);
-    setDate(null);
+  }
+
+  function describeDay(iso: string) {
+    const sets = passages.filter((p) => p.study_date === iso);
+    const done = sets.filter((p) => results.get(p.id)?.status === "done").length;
+    const plans = plansOn(iso);
+    return {
+      set: sets.length ? (done === sets.length ? "완료" : `${done}/${sets.length}`) : "",
+      review: plans.length ? (plans.every((p) => p.completed_at) ? "복습 완료" : `복습 ${plans.length}`) : "",
+    };
   }
 
   return (
-    <div className="lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-14">
-      <section aria-label="달력">
-        <h1 className="font-serif text-3xl font-semibold">아카이브</h1>
+    <div className="lg:grid lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-14">
+      <section aria-label="달력" className="lg:sticky lg:top-6 lg:self-start">
+        <h1 className="font-serif text-3xl font-semibold">달력</h1>
         <div className="mt-6 flex items-center justify-between">
           <button type="button" className="btn" onClick={() => moveMonth(-1)} aria-label="이전 달">
             ←
@@ -74,56 +82,122 @@ export function ArchiveView({ passages }: { passages: Passage[] }) {
           ))}
           {Array.from({ length: dayCount }, (_, i) => {
             const iso = `${month}-${pad(i + 1)}`;
-            const day = byDate.get(iso);
-            const complete = day && day.done === day.total;
+            const day = describeDay(iso);
+            const label = [
+              formatKoreanDate(iso),
+              iso === today && "오늘",
+              day.set && `지문 ${day.set}`,
+              day.review,
+            ].filter(Boolean);
             return (
               <button
                 key={iso}
                 type="button"
-                disabled={!day}
                 aria-pressed={date === iso}
-                aria-label={day ? `${formatKoreanDate(iso)}, ${day.total}편 중 ${day.done}편 완료` : formatKoreanDate(iso)}
-                onClick={() => setDate(date === iso ? null : iso)}
+                aria-label={label.join(", ")}
+                onClick={() => setDate(iso)}
                 style={i === 0 ? { gridColumnStart: firstWeekday + 1 } : undefined}
-                className={`flex h-12 flex-col items-center justify-center rounded-md border tabular-nums ${
-                  date === iso ? "border-accent" : day ? "border-rule hover:border-accent" : "border-transparent text-muted"
-                } ${complete ? "bg-accent text-on-accent" : ""}`}
+                className={`flex h-16 flex-col items-center rounded-md border pt-1.5 tabular-nums ${
+                  date === iso ? "border-accent bg-panel" : "border-transparent hover:border-rule"
+                }`}
               >
-                {i + 1}
-                {day && <span className="text-xs">{complete ? "완료" : `${day.done}/${day.total}`}</span>}
+                <span className={iso === today ? "font-semibold text-accent underline underline-offset-4" : ""}>{i + 1}</span>
+                <span className="text-xs text-muted">{day.set}</span>
+                <span className="whitespace-nowrap text-xs font-semibold text-accent">{day.review.replace("완료", "✓")}</span>
               </button>
             );
           })}
         </div>
       </section>
 
-      <section aria-label="지문 찾기" className="mt-10 lg:mt-0">
-        <div className="grid grid-cols-3 gap-2 text-sm">
-          <input
-            type="search"
-            aria-label="키워드"
-            placeholder="제목이나 본문에서 찾기"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            className="field col-span-3 text-base"
-          />
-          <Filter label="언어" value={language} onChange={setLanguage} options={LANGUAGES.map((v) => [v, LANGUAGE_LABEL[v]])} />
-          <Filter label="난이도" value={level} onChange={setLevel} options={LEVELS.map((v) => [v, LEVEL_LABEL[v]])} />
-          <Filter label="분야" value={category} onChange={setCategory} options={CATEGORIES.map((v) => [v, v])} />
-        </div>
-        <p className="mt-6 border-b border-ink pb-3 text-sm" aria-live="polite">
-          {date ? formatKoreanDate(date) : "전체 날짜"} · {visible.length}편
-        </p>
-        {visible.length ? (
-          <ul>
-            {visible.map((p) => (
-              <PassageRow key={p.id} passage={p} result={results.get(p.id)!} bookmarked={p.id in bookmarks} showDate />
-            ))}
-          </ul>
-        ) : (
-          <p className="py-12 text-muted">조건에 맞는 지문이 없습니다. 필터를 줄이거나 다른 낱말로 찾아보세요.</p>
-        )}
-      </section>
+      <div className="mt-10 space-y-12 lg:mt-0">
+        <section aria-labelledby="selected-day">
+          <h2 id="selected-day" className="font-serif text-2xl font-semibold" aria-live="polite">
+            {formatKoreanDate(date)}
+          </h2>
+
+          <h3 className="mt-6 border-b border-ink pb-3 font-semibold">다시 연습할 지문</h3>
+          {planned.length ? (
+            <ul>
+              {planned.map(({ plan, passage }) => (
+                <PassageRow
+                  key={passage.id}
+                  {...row(passage)}
+                  action={
+                    plan.completed_at ? (
+                      <span className="text-sm font-semibold text-good">복습 완료</span>
+                    ) : (
+                      <button type="button" className="btn" onClick={() => removeReviewPlan(passage.id, date)}>
+                        빼기
+                      </button>
+                    )
+                  }
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="py-5 text-sm text-muted">
+              {canPlan ? "아래 목록에서 이날 다시 연습할 지문을 골라 넣으세요." : "이날 잡아 둔 복습이 없습니다."}
+            </p>
+          )}
+
+          {released.length > 0 && (
+            <>
+              <h3 className="mt-8 border-b border-ink pb-3 font-semibold">이날 나온 지문</h3>
+              <ul>
+                {released.map((p) => (
+                  <PassageRow key={p.id} {...row(p)} />
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+
+        <section aria-labelledby="find">
+          <h2 id="find" className="font-serif text-2xl font-semibold">
+            지문 찾기
+          </h2>
+          <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
+            <input
+              type="search"
+              aria-label="키워드"
+              placeholder="제목이나 본문에서 찾기"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              className="field col-span-3 text-base"
+            />
+            <Filter label="언어" value={language} onChange={setLanguage} options={LANGUAGES.map((v) => [v, LANGUAGE_LABEL[v]])} />
+            <Filter label="난이도" value={level} onChange={setLevel} options={LEVELS.map((v) => [v, LEVEL_LABEL[v]])} />
+            <Filter label="분야" value={category} onChange={setCategory} options={CATEGORIES.map((v) => [v, v])} />
+          </div>
+          <p className="mt-6 border-b border-ink pb-3 text-sm" aria-live="polite">
+            {found.length}편
+          </p>
+          {found.length ? (
+            <ul>
+              {found.map((p) => (
+                <PassageRow
+                  key={p.id}
+                  {...row(p)}
+                  showDate
+                  action={
+                    canPlan &&
+                    (plannedIds.has(p.id) ? (
+                      <span className="text-sm text-muted">넣었습니다</span>
+                    ) : (
+                      <button type="button" className="btn" onClick={() => addReviewPlan(p.id, date)}>
+                        {formatKoreanDate(date).replace(/ .요일$/, "")}에 연습
+                      </button>
+                    ))
+                  }
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="py-12 text-muted">조건에 맞는 지문이 없습니다. 필터를 줄이거나 다른 낱말로 찾아보세요.</p>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

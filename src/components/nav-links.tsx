@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   { href: "/", label: "오늘의 지문" },
-  { href: "/archive", label: "아카이브" },
+  { href: "/archive", label: "달력" },
   { href: "/review", label: "오답노트" },
   { href: "/settings", label: "설정" },
 ];

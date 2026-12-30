@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { formatKoreanDate } from "@/lib/date";
+import { addDays, CYCLE_DAYS, setDateFor } from "@/lib/cycle";
+import { formatKoreanDate, toKstDate } from "@/lib/date";
 import { LANGUAGE_LABEL, LEVEL_LABEL, LEVELS, type Language, type Passage } from "@/lib/schema";
-import { latestAttempts, passageResult, useStore, type Settings } from "@/lib/store";
+import { firstTries, latestAttempts, passageResult, useStore, type Settings } from "@/lib/store";
 import { PassageRow } from "./passage-row";
 import { Segmented } from "./segmented";
 
@@ -17,25 +18,30 @@ const LEVEL_OPTIONS = [
   ...LEVELS.map((value) => ({ value, label: LEVEL_LABEL[value] })),
 ];
 
-export function TodayView({ today, date, passages }: { today: string; date: string; passages: Passage[] }) {
-  const { attempts, bookmarks, settings } = useStore();
+type Props = { today: string; date: string; passages: Passage[]; archive: Passage[] };
+
+export function TodayView({ today, date, passages, archive }: Props) {
+  const { attempts, bookmarks, reviewPlans, settings } = useStore();
   const [language, setLanguage] = useState<Language>("ko");
   const [picked, setPicked] = useState<Settings["englishLevel"] | null>(null);
   const level = picked ?? settings.englishLevel;
 
   const latest = latestAttempts(attempts);
   const results = new Map(passages.map((p) => [p.id, passageResult(p, latest)]));
-  const all = [...results.values()];
-  const done = all.filter((r) => r.done).length;
-  const answered = all.reduce((sum, r) => sum + r.answered, 0);
-  const correct = all.reduce((sum, r) => sum + r.correct, 0);
+  const done = [...results.values()].filter((r) => r.status === "done").length;
+  const first = firstTries(attempts);
+  const tried = passages.flatMap((p) => p.questions).flatMap((q) => first.get(q.id) ?? []);
+  const correct = tried.filter((a) => a.is_correct).length;
 
   // 한 번 채점하면 문제 수만큼 기록이 생기므로 지문·시각이 같은 기록은 한 번만 센다.
-  const ids = new Set(passages.map((p) => p.id));
   const sessions = new Map(
-    attempts.filter((a) => ids.has(a.passage_id)).map((a) => [`${a.passage_id} ${a.attempted_at}`, a.read_duration_sec]),
+    attempts.filter((a) => toKstDate(new Date(a.attempted_at)) === today).map((a) => [`${a.passage_id} ${a.attempted_at}`, a.read_duration_sec]),
   );
   const readMin = Math.floor([...sessions.values()].reduce((sum, s) => sum + s, 0) / 60);
+
+  const due = reviewPlans
+    .filter((p) => !p.completed_at && p.review_date <= today)
+    .flatMap((plan) => archive.filter((p) => p.id === plan.passage_id).map((passage) => ({ plan, passage })));
 
   const visible = passages.filter(
     (p) => p.language === language && (language === "ko" || level === "all" || p.level === level),
@@ -43,10 +49,12 @@ export function TodayView({ today, date, passages }: { today: string; date: stri
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="font-serif text-3xl font-semibold sm:text-4xl">{formatKoreanDate(date)}</h1>
-      {date !== today && (
-        <p className="mt-3 text-sm text-muted">오늘 지문이 아직 준비되지 않아 가장 가까운 날의 지문을 보여 드립니다.</p>
-      )}
+      <h1 className="font-serif text-3xl font-semibold sm:text-4xl">{formatKoreanDate(today)}</h1>
+      <p className="mt-3 text-sm text-muted">
+        {date === setDateFor(today)
+          ? `${formatKoreanDate(date)}에 나온 지문입니다. 다음 새 지문은 ${formatKoreanDate(addDays(date, CYCLE_DAYS))}에 나옵니다.`
+          : `새 지문이 아직 준비되지 않아 ${formatKoreanDate(date)} 지문을 보여 드립니다.`}
+      </p>
 
       <section aria-label="진행 상황" className="mt-6">
         <div className="flex gap-4" aria-hidden>
@@ -55,17 +63,34 @@ export function TodayView({ today, date, passages }: { today: string; date: stri
               {passages
                 .filter((p) => p.language === value)
                 .map((p) => (
-                  <span key={p.id} className={`h-2 flex-1 rounded-sm ${results.get(p.id)?.done ? "bg-accent" : "bg-rule"}`} />
+                  <span key={p.id} className={`h-2 flex-1 rounded-sm ${results.get(p.id)?.status === "done" ? "bg-accent" : "bg-rule"}`} />
                 ))}
             </div>
           ))}
         </div>
         <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm">
           <Stat label="진행률" value={`${done} / ${passages.length}`} />
-          <Stat label="정답률" value={answered ? `${Math.round((correct / answered) * 100)}%` : "기록 없음"} />
-          <Stat label="읽은 시간" value={`${readMin}분 / 목표 ${settings.dailyGoalMin}분`} />
+          <Stat label="첫 시도 정답률" value={tried.length ? `${Math.round((correct / tried.length) * 100)}%` : "기록 없음"} />
+          <Stat label="오늘 읽은 시간" value={`${readMin}분 / 목표 ${settings.dailyGoalMin}분`} />
         </dl>
       </section>
+
+      {due.length > 0 && (
+        <section className="mt-10">
+          <h2 className="border-b border-ink pb-3 font-semibold">오늘 다시 연습할 지문</h2>
+          <ul>
+            {due.map(({ plan, passage }) => (
+              <PassageRow
+                key={`${passage.id} ${plan.review_date}`}
+                passage={passage}
+                result={passageResult(passage, latest)}
+                bookmarked={passage.id in bookmarks}
+                showDate
+              />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-b border-ink pb-3">
         <Segmented label="과목" options={LANGUAGE_OPTIONS} value={language} onChange={setLanguage} />
@@ -84,7 +109,7 @@ export function TodayView({ today, date, passages }: { today: string; date: stri
         </ul>
       ) : (
         <p className="py-12 text-muted">
-          이날은 {LANGUAGE_LABEL[language]} {level !== "all" && LEVEL_LABEL[level]} 지문이 없습니다. 다른 난이도를 골라 보세요.
+          이번 세트에는 {LANGUAGE_LABEL[language]} {level !== "all" && LEVEL_LABEL[level]} 지문이 없습니다. 다른 난이도를 골라 보세요.
         </p>
       )}
     </div>

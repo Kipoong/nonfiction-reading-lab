@@ -18,7 +18,7 @@ const reading = Noto_Serif_KR({
 
 export const metadata: Metadata = {
   title: { default: "비문학 독해 연습실", template: "%s | 비문학 독해 연습실" },
-  description: "매일 국어 비문학 5편과 영어 독해 5편을 읽고 푸는 독해 훈련",
+  description: "3일마다 새로 나오는 국어 비문학 5편과 영어 독해 5편을 읽고 푸는 독해 훈련",
 };
 
 // 첫 화면이 그려지기 전에 테마를 정해 깜빡임을 막는다.

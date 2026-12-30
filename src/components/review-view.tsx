@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CATEGORIES, LANGUAGE_LABEL, LANGUAGES, LEVEL_LABEL, LEVELS, type Passage, type Question } from "@/lib/schema";
-import { latestAttempts, recordAnswers, useStore } from "@/lib/store";
+import { firstTries, latestAttempts, useStore } from "@/lib/store";
+import { useTries } from "@/lib/use-tries";
 import { QuestionCard } from "./question-card";
 import { Segmented } from "./segmented";
 
@@ -17,12 +18,13 @@ export function ReviewView({ passages }: { passages: Passage[] }) {
   const { attempts, bookmarks } = useStore();
   const [tab, setTab] = useState<(typeof TABS)[number]["value"]>("wrong");
   // 다시 풀어 맞힌 문제도 해설을 읽을 수 있도록 이 화면을 떠날 때까지 남겨 둔다.
-  const [retried, setRetried] = useState<Record<string, number>>({});
+  // 값은 몇 번째로 처음부터 다시 푸는지이며, 바뀌면 그 문제의 진행 상태가 초기화된다.
+  const [rounds, setRounds] = useState<Record<string, number>>({});
 
   const latest = latestAttempts(attempts);
   const wrong = passages.flatMap((passage) =>
     passage.questions
-      .filter((q) => latest.get(q.id)?.is_correct === false || q.id in retried)
+      .filter((q) => latest.get(q.id)?.is_correct === false || q.id in rounds)
       .map((question) => ({ passage, question })),
   );
   const saved = passages
@@ -45,19 +47,10 @@ export function ReviewView({ passages }: { passages: Passage[] }) {
                   {LANGUAGE_LABEL[passage.language]} {LEVEL_LABEL[passage.level]} · {passage.title}
                 </Link>
                 <RetryQuestion
+                  key={rounds[question.id] ?? 0}
                   question={question}
-                  submitted={retried[question.id]}
-                  onSubmit={(index) => {
-                    recordAnswers([question], { [question.id]: index }, 0);
-                    setRetried((prev) => ({ ...prev, [question.id]: index }));
-                  }}
-                  onReset={() =>
-                    setRetried((prev) => {
-                      const next = { ...prev };
-                      delete next[question.id];
-                      return next;
-                    })
-                  }
+                  onSubmit={() => setRounds((prev) => ({ ...prev, [question.id]: prev[question.id] ?? 0 }))}
+                  onRestart={() => setRounds((prev) => ({ ...prev, [question.id]: (prev[question.id] ?? 0) + 1 }))}
                 />
               </li>
             ))}
@@ -87,59 +80,46 @@ export function ReviewView({ passages }: { passages: Passage[] }) {
           <Empty>북마크한 지문이 없습니다. 지문 아래의 북마크 버튼으로 저장할 수 있습니다.</Empty>
         ))}
 
-      {tab === "stats" && <Stats passages={passages} latest={latest} />}
+      {tab === "stats" && <Stats passages={passages} tries={firstTries(attempts)} />}
     </div>
   );
 }
 
-type RetryProps = {
-  question: Question;
-  submitted: number | undefined;
-  onSubmit: (index: number) => void;
-  onReset: () => void;
-};
-
-function RetryQuestion({ question, submitted, onSubmit, onReset }: RetryProps) {
-  const [selected, setSelected] = useState<number>();
-  const graded = submitted !== undefined;
+function RetryQuestion({ question, onSubmit, onRestart }: { question: Question; onSubmit: () => void; onRestart: () => void }) {
+  const tries = useTries([question]);
   return (
     <>
-      <QuestionCard question={question} selected={graded ? submitted : selected} graded={graded} onSelect={setSelected} />
-      {graded ? (
-        submitted !== question.answer_index && (
-          <button
-            type="button"
-            className="btn mt-4"
-            onClick={() => {
-              setSelected(undefined);
-              onReset();
-            }}
-          >
-            한 번 더 풀기
-          </button>
-        )
-      ) : (
+      <QuestionCard question={question} progress={tries.progress(question)} onSelect={(i) => tries.select(question, i)} />
+      {!tries.finished && (
         <button
           type="button"
           className="btn btn-primary mt-4"
-          disabled={selected === undefined}
-          onClick={() => selected !== undefined && onSubmit(selected)}
+          disabled={tries.unanswered > 0}
+          onClick={() => {
+            onSubmit();
+            tries.submit(0);
+          }}
         >
           채점하기
+        </button>
+      )}
+      {tries.finished && tries.solvedCount === 0 && (
+        <button type="button" className="btn mt-4" onClick={onRestart}>
+          한 번 더 풀기
         </button>
       )}
     </>
   );
 }
 
-function Stats({ passages, latest }: { passages: Passage[]; latest: ReturnType<typeof latestAttempts> }) {
-  if (latest.size === 0) return <Empty>아직 푼 문제가 없습니다. 지문을 풀면 정답률이 나타납니다.</Empty>;
+function Stats({ passages, tries }: { passages: Passage[]; tries: ReturnType<typeof firstTries> }) {
+  if (tries.size === 0) return <Empty>아직 푼 문제가 없습니다. 지문을 풀면 정답률이 나타납니다.</Empty>;
 
   const rate = (match: (p: Passage) => boolean) => {
     const found = passages
       .filter(match)
       .flatMap((p) => p.questions)
-      .map((q) => latest.get(q.id))
+      .map((q) => tries.get(q.id))
       .filter((a) => a !== undefined);
     return { total: found.length, correct: found.filter((a) => a.is_correct).length };
   };
@@ -151,7 +131,7 @@ function Stats({ passages, latest }: { passages: Passage[]; latest: ReturnType<t
 
   return (
     <div className="space-y-10 py-8">
-      <p className="text-sm text-muted">문제마다 가장 최근에 고른 답을 기준으로 계산합니다.</p>
+      <p className="text-sm text-muted">문제마다 가장 최근 풀이에서 처음 고른 답을 기준으로 계산합니다.</p>
       {groups.map((g) => (
         <section key={g.title}>
           <h2 className="font-semibold">{g.title} 정답률</h2>

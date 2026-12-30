@@ -5,10 +5,13 @@ export const LANGUAGES = ["ko", "en"] as const;
 export const CATEGORIES = ["인문", "사회", "경제", "법", "과학", "기술", "예술", "철학"] as const;
 export const QUESTION_TYPES = ["main_idea", "detail", "inference", "vocab"] as const;
 
+export const EXPRESSION_KINDS = ["word", "phrase", "idiom", "collocation", "phrasal_verb", "slang"] as const;
+
 export type Level = (typeof LEVELS)[number];
 export type Language = (typeof LANGUAGES)[number];
 export type Category = (typeof CATEGORIES)[number];
 export type QuestionType = (typeof QUESTION_TYPES)[number];
+export type ExpressionKind = (typeof EXPRESSION_KINDS)[number];
 
 /** 하루 세트: 국어는 고3 수능형으로 고정, 영어는 네 수준을 섞는다. */
 export const KOREAN_LEVEL: Level = "h3";
@@ -21,6 +24,18 @@ export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = {
   inference: "추론",
   vocab: "어휘·문맥",
 };
+
+export const EXPRESSION_KIND_LABEL: Record<ExpressionKind, string> = {
+  word: "단어",
+  phrase: "구문",
+  idiom: "숙어·관용 표현",
+  collocation: "콜로케이션",
+  phrasal_verb: "구동사",
+  slang: "슬랭",
+};
+
+/** 틀려도 문제마다 이 횟수까지 답을 고를 수 있다. */
+export const MAX_TRIES = 3;
 
 /** 국어는 공백 포함 글자 수(문단 구분 제외), 영어는 단어 수. */
 export const LENGTH_RANGE: Record<Language, Record<Level, readonly [number, number]>> = {
@@ -66,7 +81,10 @@ export const passageDraftSchema = z
     title: z.string().min(1),
     body: z.string().min(1),
     translation_ko: z.string().min(1).nullable(),
-    key_vocab: z.array(z.object({ term: z.string().min(1), meaning: z.string().min(1) })),
+    key_vocab: z
+      .array(z.object({ kind: z.enum(EXPRESSION_KINDS), term: z.string().min(1), meaning: z.string().min(1) }))
+      .min(5)
+      .max(10),
     questions: z.array(questionDraftSchema).min(2).max(3),
   })
   .superRefine((p, ctx) => {
@@ -88,7 +106,6 @@ export const passageDraftSchema = z
     }
 
     if (p.language === "en") {
-      if (p.key_vocab.length < 5 || p.key_vocab.length > 8) fail("영어 핵심 어휘는 5~8개여야 합니다");
       if (!p.translation_ko || splitParagraphs(p.translation_ko).length !== paragraphs.length) {
         fail("한국어 해석의 문단 수가 원문과 다릅니다");
       }
