@@ -1,6 +1,8 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { z } from "zod";
+import { toKstDate } from "./date";
 import {
   estimateReadSec,
   measureLength,
@@ -29,15 +31,22 @@ function check(error: DbError | null) {
   throw new Error(`지문 조회 실패: ${error.message}`);
 }
 
-/** 최근 날짜부터, 같은 날은 국어·영어 순서로 */
+async function currentDate(): Promise<string> {
+  await connection();
+  return toKstDate(new Date());
+}
+
+/** 최근 날짜부터, 같은 날은 국어·영어 순서로. 미리 올려 둔 지문은 그 날짜(KST)가 되어야 나온다. */
 export async function listPassages(): Promise<PassageSummary[]> {
-  if (!supabaseConfig) return samples;
+  const today = await currentDate();
+  if (!supabaseConfig) return samples.filter((p) => p.study_date <= today);
   const db = await serverClient();
   const all: PassageSummary[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await db
       .from("passages")
       .select(SUMMARY_COLUMNS)
+      .lte("study_date", today)
       .order("study_date", { ascending: false })
       .order("language", { ascending: false })
       .order("slot_no")
@@ -51,13 +60,15 @@ export async function listPassages(): Promise<PassageSummary[]> {
 }
 
 export async function getPassage(id: string): Promise<Passage | null> {
-  if (!supabaseConfig) return samples.find((p) => p.id === id) ?? null;
+  const today = await currentDate();
+  if (!supabaseConfig) return samples.find((p) => p.id === id && p.study_date <= today) ?? null;
   if (!z.uuid().safeParse(id).success) return null;
   const db = await serverClient();
   const { data, error } = await db
     .from("passages")
     .select("*, questions(*)")
     .eq("id", id)
+    .lte("study_date", today)
     .order("question_no", { referencedTable: "questions" })
     .maybeSingle();
   check(error);
@@ -79,14 +90,16 @@ export async function getQuestionsByIds(ids: string[]): Promise<Question[]> {
 
 /** 본문에 키워드가 들어 있는 지문의 id */
 export async function searchBodies(keyword: string): Promise<string[]> {
+  const today = await currentDate();
   if (!supabaseConfig) {
     const needle = keyword.toLowerCase();
-    return samples.filter((p) => p.body.toLowerCase().includes(needle)).map((p) => p.id);
+    return samples.filter((p) => p.study_date <= today && p.body.toLowerCase().includes(needle)).map((p) => p.id);
   }
   const db = await serverClient();
   const { data, error } = await db
     .from("passages")
     .select("id")
+    .lte("study_date", today)
     .ilike("body", `%${keyword.replace(/[\\%_]/g, "\\$&")}%`);
   check(error);
   return (data ?? []).map((row) => row.id as string);

@@ -26,7 +26,7 @@ http://localhost:3000 을 엽니다. API 키나 `.env` 없이 샘플 지문으�
 3. `.env.example`을 `.env.local`로 복사하고 API 키 화면의 값을 넣습니다. 새 형식의 키라면 publishable 키를 `NEXT_PUBLIC_SUPABASE_ANON_KEY`에, secret 키를 `SUPABASE_SERVICE_ROLE_KEY`에 넣습니다.
 4. Authentication의 URL Configuration에서 Site URL을 배포 주소로 정하고, Redirect URLs에 `http://localhost:3000/**`와 `https://배포주소/**`를 추가합니다.
 5. Google 로그인을 쓰려면 Authentication의 Google 제공자를 켭니다. 켜기 전에는 "Google 계정으로 계속하기"가 오류 화면으로 이어집니다.
-6. 샘플 지문을 DB에도 넣으려면 `npm run seed:db`를 실행합니다. 이미 지문이 있는 자리는 건너뜁니다.
+6. 샘플 지문을 DB에도 넣으려면 `npm run seed:db`를 실행합니다. 이미 지문이 있는 자리는 건너뜁니다. 앞날의 세트를 미리 넣어 두면 앱에는 그 날짜(한국 시각)부터 나옵니다.
 
 가입 확인과 비밀번호 재설정은 메일로 진행됩니다. Supabase 기본 메일은 발송량과 받는 주소가 제한되므로 여러 사람이 쓴다면 SMTP를 따로 설정하세요.
 
